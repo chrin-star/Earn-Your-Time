@@ -379,45 +379,107 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
           _ => SettingsView(controller: widget.settings, notificationsEnabled: s.notificationsEnabled, onConfigureNotifications: c.busy ? null : c.notifications),
         },
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) {
-          setState(() => _index = value);
-          // Refresh Android's seven-day usage history whenever Statistics opens.
-          if (value == 3) unawaited(_earnTime.loadAppUsage());
-        },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Inicio',
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF18343B)
+                : const Color(0xFFD8EEF2),
+            borderRadius: BorderRadius.circular(25),
+            border: Border.all(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF31535B)
+                  : const Color(0xFFB8DCE3),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: Theme.of(context).brightness == Brightness.dark ? 0.20 : 0.09,
+                ),
+                blurRadius: 16,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.apps_outlined),
-            selectedIcon: Icon(Icons.apps),
-            label: 'Apps',
+          child: Row(
+            children: [
+              _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Inicio'),
+              _navItem(1, Icons.apps_outlined, Icons.apps_rounded, 'Apps'),
+              _navItem(2, Icons.timer_outlined, Icons.timer_rounded, strings.text('Foco')),
+              _navItem(3, Icons.insights_outlined, Icons.insights_rounded, 'Estadísticas'),
+              _navItem(4, Icons.park_outlined, Icons.park_rounded, 'Planta'),
+              _navItem(5, Icons.settings_outlined, Icons.settings_rounded, strings.text('Ajustes')),
+            ],
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.timer_outlined),
-            selectedIcon: const Icon(Icons.timer),
-            label: strings.text('Foco'),
+        ),
+      ),
+    );
+  }
+
+
+  Widget _navItem(int index, IconData icon, IconData selectedIcon, String label) {
+    final selected = _index == index;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor = dark ? const Color(0xFFB9F0F4) : const Color(0xFF075D70);
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(19),
+          onTap: () {
+            if (_index == index) return;
+            setState(() => _index = index);
+            if (index == 3) unawaited(_earnTime.loadAppUsage());
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 230),
+            curve: Curves.easeOutCubic,
+            height: 58,
+            padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 4),
+            decoration: BoxDecoration(
+              color: selected
+                  ? (dark ? const Color(0xFF28535C) : const Color(0xFFB7E2E9))
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedScale(
+                  scale: selected ? 1.18 : 1.0,
+                  duration: const Duration(milliseconds: 230),
+                  curve: Curves.easeOutBack,
+                  child: Icon(
+                    selected ? selectedIcon : icon,
+                    size: selected ? 23 : 20,
+                    color: selected
+                        ? activeColor
+                        : (dark ? const Color(0xFFB3C9CD) : const Color(0xFF54747B)),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 180),
+                  style: TextStyle(
+                    fontSize: selected ? 9.5 : 8.5,
+                    height: 1.0,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                    color: selected
+                        ? activeColor
+                        : (dark ? const Color(0xFFB3C9CD) : const Color(0xFF54747B)),
+                  ),
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Estadísticas',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.park_outlined),
-            selectedIcon: Icon(Icons.park),
-            label: 'Planta',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: strings.text('Ajustes'),
-          ),
-        ],
+        ),
       ),
     );
   }
