@@ -122,6 +122,8 @@ class EarnTimeController extends ChangeNotifier {
       });
       data = await _platform.invoke('status');
       error = null;
+      // Rebuild the seven-day app history against the newly saved categories.
+      await loadAppUsage();
     } on PlatformException catch (e) {
       error = e.message ?? 'No se pudo guardar la configuración.';
     } catch (_) {
