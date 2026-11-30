@@ -136,9 +136,10 @@ class MainActivity : FlutterActivity() {
                                 // El historial solo debe mostrar aplicaciones que el usuario puede abrir.
                                 // Android también devuelve servicios internos del fabricante, que no son apps útiles para este resumen.
                                 .filter {
-                                    it.key in selected &&
-                                        it.value.totalTimeInForeground >= 60_000L &&
-                                        packageManager.getLaunchIntentForPackage(it.key) != null
+                                    // These package names came from the user's installed-app
+                                    // picker, so do not re-check launcher visibility here.
+                                    // Keep even short sessions; a one-minute cutoff hid valid use.
+                                    it.key in selected && it.value.totalTimeInForeground > 0L
                                 }
                                 .mapNotNull { (pkg, stats) ->
                                     try {
