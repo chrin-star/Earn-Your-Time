@@ -28,13 +28,6 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
   ];
   static const List<int> _animalPrices = [6, 30, 65, 115, 180];
   static const List<String> _animalNames = ['Mariposas', 'Aves', 'Pequeños mamíferos', 'Fauna del bosque', 'Animales especiales'];
-  static const List<String> _animalDescriptions = [
-    'Mariposas que revolotean entre las flores.',
-    'Aves que cruzan el cielo y se posan en las ramas.',
-    'Conejos y ardillas que exploran la enredadera.',
-    'Zorros y ciervos que aparecen entre la vegetación.',
-    'Una fauna más variada con animales poco comunes.',
-  ];
 
   int get _earnedCoins => widget.productiveSeconds ~/ 600;
   int get _coinBalance => math.max(0, _earnedCoins - _spentCoins);
