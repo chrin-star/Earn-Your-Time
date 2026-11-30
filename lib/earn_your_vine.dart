@@ -47,7 +47,7 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
       if (!mounted) return;
       setState(() {
         _spentCoins = (data['spentCoins'] as num?)?.toInt() ?? 0;
-        _animalLevel = ((data['animalLevel'] as num?)?.toInt() ?? ((data['ownedItems'] as List<dynamic>? ?? const []).contains('butterflies') ? 1 : 0)).clamp(0, 5);
+        _animalLevel = ((data['animalLevel'] as num?)?.toInt() ?? ((data['ownedItems'] as List<dynamic>? ?? const []).contains('butterflies') ? 1 : 0)).clamp(0, 5).toInt();
         _ownedItems
           ..clear()
           ..addAll((data['ownedItems'] as List<dynamic>? ?? const []).whereType<String>());
