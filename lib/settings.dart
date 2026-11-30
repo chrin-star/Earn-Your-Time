@@ -375,6 +375,95 @@ class SettingsView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         section(
+          icon: Icons.verified_rounded,
+          title: 'Créditos',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      colors.primaryContainer,
+                      colors.secondaryContainer,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.eco_rounded, size: 30, color: colors.onPrimaryContainer),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Earn Your Time',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        color: colors.onPrimaryContainer,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Una idea que sigue creciendo.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onPrimaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Este proyecto ha evolucionado gracias a la colaboración, las pruebas y muchas ideas convertidas en funciones.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: colors.primaryContainer,
+                  child: Icon(Icons.lightbulb_outline_rounded, color: colors.onPrimaryContainer),
+                ),
+                title: const Text('Concepto y dirección del proyecto'),
+                subtitle: const Text('chrin-star'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: colors.secondaryContainer,
+                  child: Icon(Icons.code_rounded, color: colors.onSecondaryContainer),
+                ),
+                title: const Text('Asistencia de desarrollo'),
+                subtitle: const Text('ChatGPT · OpenAI'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: colors.tertiaryContainer,
+                  child: Icon(Icons.history_edu_rounded, color: colors.onTertiaryContainer),
+                ),
+                title: const Text('Desarrollador de la aplicación base'),
+                subtitle: const Text('Valdenor Tavares'),
+              ),
+              const Divider(height: 20),
+              Text(
+                'Diseño de funciones, evolución de la experiencia y pruebas realizadas en colaboración. Se conserva el reconocimiento al desarrollador de la aplicación base.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        section(
           icon: Icons.info_outline_rounded,
           title: strings.text('Sobre'),
           child: Text(
