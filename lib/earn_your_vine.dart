@@ -62,10 +62,10 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
     }
   }
 
-  Future<bool> _saveShop(Set<String> owned, int spent, {int? animalLevel}) async {
+  Future<bool> _saveShop(Set<String> owned, int spent, {int? animalLevel, int? flowerLevel, int? fruitLevel}) async {
     try {
       final ok = await _shopChannel.invokeMethod<bool>('saveVineShop', {
-        'state': jsonEncode({'spentCoins': spent, 'ownedItems': owned.toList(), 'animalLevel': animalLevel ?? _animalLevel, 'flowerLevel': _flowerLevel, 'fruitLevel': _fruitLevel}),
+        'state': jsonEncode({'spentCoins': spent, 'ownedItems': owned.toList(), 'animalLevel': animalLevel ?? _animalLevel, 'flowerLevel': flowerLevel ?? _flowerLevel, 'fruitLevel': fruitLevel ?? _fruitLevel}),
       });
       return ok == true;
     } catch (_) {
@@ -93,29 +93,6 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
     refreshSheet(() {});
   }
 
-  Future<void> _buyShopItem(Map<String, Object> item, StateSetter refreshSheet) async {
-    final id = item['id']! as String;
-    final price = item['price']! as int;
-    if (_ownedItems.contains(id) || _coinBalance < price) return;
-    final nextOwned = Set<String>.from(_ownedItems)..add(id);
-    final nextSpent = _spentCoins + price;
-    final saved = await _saveShop(nextOwned, nextSpent);
-    if (!mounted) return;
-    if (!saved) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo guardar la compra. Inténtalo de nuevo.')),
-      );
-      return;
-    }
-    setState(() {
-      _ownedItems
-        ..clear()
-        ..addAll(nextOwned);
-      _spentCoins = nextSpent;
-    });
-    refreshSheet(() {});
-  }
-
   Future<void> _buyUpgrade(String category, StateSetter refreshSheet) async {
     final level = category == 'flowers' ? _flowerLevel : _fruitLevel;
     final prices = category == 'flowers' ? _flowerPrices : _fruitPrices;
@@ -124,7 +101,7 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
     if (_coinBalance < price) return;
     final nextLevel = level + 1;
     final nextSpent = _spentCoins + price;
-    final saved = await _saveShop(_ownedItems, nextSpent);
+    final saved = await _saveShop(_ownedItems, nextSpent, flowerLevel: category == 'flowers' ? nextLevel : _flowerLevel, fruitLevel: category == 'fruit' ? nextLevel : _fruitLevel);
     if (!mounted) return;
     if (!saved) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar la mejora. Inténtalo de nuevo.'))); return; }
     setState(() {
