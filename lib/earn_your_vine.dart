@@ -604,6 +604,65 @@ class _VineWorldPainter extends CustomPainter {
     c.restore();
   }
 
+  void _drawButterfly(Canvas c, Offset center, double scale, double flap) {
+    c.save(); c.translate(center.dx, center.dy);
+    final wing = (5 + 4 * math.sin(flap)).abs() * scale;
+    _oval(c, Rect.fromCenter(center: Offset(-5 * scale, -2 * scale), width: wing * 1.5, height: 11 * scale), const Color(0xFFFFC86B));
+    _oval(c, Rect.fromCenter(center: Offset(5 * scale, -2 * scale), width: wing * 1.5, height: 11 * scale), const Color(0xFFFF91BD));
+    _paint..color = const Color(0xFF594536)..strokeWidth = 1.7 * scale..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
+    c.drawLine(Offset(0, -5 * scale), Offset(0, 6 * scale), _paint);
+    c.drawLine(Offset(0, -4 * scale), Offset(-3 * scale, -8 * scale), _paint);
+    c.drawLine(Offset(0, -4 * scale), Offset(3 * scale, -8 * scale), _paint);
+    _paint.style = PaintingStyle.fill; c.restore();
+  }
+
+  void _drawBird(Canvas c, Offset center, double scale, double flap) {
+    c.save(); c.translate(center.dx, center.dy);
+    _paint..color = const Color(0xFF344E55)..style = PaintingStyle.stroke..strokeWidth = 3.2 * scale..strokeCap = StrokeCap.round;
+    final lift = math.sin(flap) * 7 * scale;
+    final wings = Path()..moveTo(-2 * scale, 0)..quadraticBezierTo(-13 * scale, -12 * scale - lift, -22 * scale, -5 * scale)..moveTo(2 * scale, 0)..quadraticBezierTo(13 * scale, -12 * scale - lift, 22 * scale, -5 * scale);
+    c.drawPath(wings, _paint); _paint.style = PaintingStyle.fill;
+    _oval(c, Rect.fromCenter(center: Offset.zero, width: 9 * scale, height: 7 * scale), const Color(0xFF5C7D76));
+    c.drawCircle(Offset(4 * scale, -3 * scale), 1.2 * scale, _paint..color = const Color(0xFF182C2D));
+    c.restore();
+  }
+
+  void _drawRabbit(Canvas c, Offset center, double scale, double hop) {
+    c.save(); c.translate(center.dx, center.dy - hop.abs() * 9 * scale);
+    _oval(c, Rect.fromCenter(center: Offset.zero, width: 25 * scale, height: 17 * scale), const Color(0xFFE7DED0));
+    _oval(c, Rect.fromCenter(center: Offset(10 * scale, -8 * scale), width: 13 * scale, height: 13 * scale), const Color(0xFFF1E8DC));
+    _oval(c, Rect.fromCenter(center: Offset(7 * scale, -19 * scale), width: 5 * scale, height: 17 * scale), const Color(0xFFE8C4C1));
+    _oval(c, Rect.fromCenter(center: Offset(14 * scale, -18 * scale), width: 5 * scale, height: 16 * scale), const Color(0xFFE8C4C1));
+    _oval(c, Rect.fromCircle(center: Offset(14 * scale, -9 * scale), radius: 1.5 * scale), const Color(0xFF433B38));
+    _oval(c, Rect.fromCircle(center: Offset(-12 * scale, -2 * scale), radius: 5 * scale), Colors.white);
+    c.restore();
+  }
+
+  void _drawSquirrel(Canvas c, Offset center, double scale, double sway) {
+    c.save(); c.translate(center.dx, center.dy);
+    _paint..color = const Color(0xFFB96F3F)..style = PaintingStyle.stroke..strokeWidth = 6 * scale..strokeCap = StrokeCap.round;
+    final tail = Path()..moveTo(-5 * scale, 5 * scale)..cubicTo(-22 * scale, -5 * scale + sway, -18 * scale, -27 * scale + sway, -5 * scale, -23 * scale + sway);
+    c.drawPath(tail, _paint); _paint.style = PaintingStyle.fill;
+    _oval(c, Rect.fromCenter(center: Offset(1 * scale, 0), width: 16 * scale, height: 21 * scale), const Color(0xFFC9824D));
+    _oval(c, Rect.fromCenter(center: Offset(5 * scale, -12 * scale), width: 12 * scale, height: 12 * scale), const Color(0xFFD99A60));
+    _oval(c, Rect.fromCircle(center: Offset(8 * scale, -14 * scale), radius: 1.2 * scale), const Color(0xFF382B25));
+    c.restore();
+  }
+
+  void _drawDeer(Canvas c, Offset center, double scale) {
+    c.save(); c.translate(center.dx, center.dy);
+    _oval(c, Rect.fromCenter(center: Offset.zero, width: 32 * scale, height: 18 * scale), const Color(0xFFB98254));
+    _oval(c, Rect.fromCenter(center: Offset(15 * scale, -12 * scale), width: 11 * scale, height: 19 * scale), const Color(0xFFC99568));
+    _paint..color = const Color(0xFF765039)..strokeWidth = 2 * scale..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
+    c.drawLine(Offset(14 * scale, -20 * scale), Offset(10 * scale, -31 * scale), _paint);
+    c.drawLine(Offset(10 * scale, -31 * scale), Offset(5 * scale, -35 * scale), _paint);
+    c.drawLine(Offset(10 * scale, -31 * scale), Offset(15 * scale, -36 * scale), _paint);
+    c.drawLine(Offset(18 * scale, -20 * scale), Offset(22 * scale, -31 * scale), _paint);
+    c.drawLine(Offset(22 * scale, -31 * scale), Offset(18 * scale, -36 * scale), _paint);
+    c.drawLine(Offset(22 * scale, -31 * scale), Offset(27 * scale, -35 * scale), _paint);
+    _paint.style = PaintingStyle.fill; c.restore();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -871,14 +930,6 @@ class _VineWorldPainter extends CustomPainter {
             Offset(x + side * reach * .96, y - 83),
             hours >= 160 ? 1.0 : .78, i);
       }
-      if (hours >= 80 && ownedItems.contains('butterflies') && i % 6 == 2) {
-        final flutter = Offset(x + side * reach * 1.08, y - 112);
-        _oval(canvas, Rect.fromCenter(center: flutter.translate(-4, 0), width: 9, height: 7), const Color(0xFFFFD36E));
-        _oval(canvas, Rect.fromCenter(center: flutter.translate(4, 0), width: 9, height: 7), const Color(0xFFFFA6C8));
-        _paint..color = const Color(0xFF5A4638)..strokeWidth = 1.4..style = PaintingStyle.stroke;
-        canvas.drawLine(flutter.translate(0, -3), flutter.translate(0, 4), _paint);
-        _paint.style = PaintingStyle.fill;
-      }
 
       // Fruits appear in successive families, never all at the same time.
       // A few branches bear each new fruit type while flowers remain elsewhere.
@@ -907,13 +958,41 @@ class _VineWorldPainter extends CustomPainter {
 
     // Purchased butterflies can be previewed at the current growing tip too,
     // so early purchases never feel invisible while the garden matures.
-    if (ownedItems.contains('butterflies') && hours < 80) {
-      final flutter = Offset(w * .67, tipY + 36);
-      _oval(canvas, Rect.fromCenter(center: flutter.translate(-5, 0), width: 11, height: 8), const Color(0xFFFFD36E));
-      _oval(canvas, Rect.fromCenter(center: flutter.translate(5, 0), width: 11, height: 8), const Color(0xFFFFA6C8));
-      _paint..color = const Color(0xFF5A4638)..strokeWidth = 1.4..style = PaintingStyle.stroke;
-      canvas.drawLine(flutter.translate(0, -3), flutter.translate(0, 4), _paint);
-      _paint.style = PaintingStyle.fill;
+
+    // Wildlife has its own slow, looping behaviour; it is purely decorative.
+    if (animalLevel >= 1) {
+      for (int i = 0; i < 2; i++) {
+        final phase = (cloudPhase * 2.0 + i * .48) % 1.0;
+        if (phase > .12 && phase < .88) {
+          final t = (phase - .12) / .76;
+          final x = w * (.08 + .84 * t);
+          final y = rootY - growth * (.48 + .12 * math.sin(t * math.pi * 2 + i)) + 12 * math.sin(t * math.pi * 4);
+          _drawButterfly(canvas, Offset(x, y), .82, cloudPhase * math.pi * 18 + i);
+        }
+      }
+    }
+    if (animalLevel >= 2) {
+      for (int i = 0; i < 2; i++) {
+        final phase = (cloudPhase * .72 + i * .57) % 1.0;
+        final x = w * (.12 + .76 * phase);
+        final y = rootY - growth * (.70 + .08 * math.sin(phase * math.pi * 2 + i));
+        _drawBird(canvas, Offset(x, y), .9, cloudPhase * math.pi * 5 + i);
+      }
+    }
+    if (animalLevel >= 3 && growth > 110) {
+      final baseY = rootY - math.min(growth * .28, 100);
+      _drawRabbit(canvas, Offset(w * .24, baseY), .9, math.sin(cloudPhase * math.pi * 4));
+      _drawSquirrel(canvas, Offset(w * .76, baseY - 48), .9, math.sin(cloudPhase * math.pi * 2));
+    }
+    if (animalLevel >= 4 && growth > 180) {
+      final y = rootY - math.min(growth * .55, 210);
+      _drawSquirrel(canvas, Offset(w * .18, y), 1.0, math.sin(cloudPhase * math.pi * 2.4));
+      _drawDeer(canvas, Offset(w * .78, y + 36), .85);
+    }
+    if (animalLevel >= 5 && growth > 240) {
+      final y = rootY - math.min(growth * .78, 310);
+      _drawDeer(canvas, Offset(w * .28, y), 1.0);
+      _drawRabbit(canvas, Offset(w * .68, y + 35), 1.05, math.sin(cloudPhase * math.pi * 3));
     }
 
     // Small settlements and treetops appear much later along the giant vine.
@@ -968,5 +1047,5 @@ class _VineWorldPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _VineWorldPainter old) =>
-      old.hours != hours || old.growth != growth || old.cloudPhase != cloudPhase || !setEquals(old.ownedItems, ownedItems);
+      old.hours != hours || old.growth != growth || old.cloudPhase != cloudPhase || old.animalLevel != animalLevel || !setEquals(old.ownedItems, ownedItems);
 }
