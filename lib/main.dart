@@ -209,6 +209,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     if (resumed) {
       unawaited(_controller.refresh());
       unawaited(_earnTime.refresh());
+      if (_index == 3) unawaited(_earnTime.loadAppUsage());
     }
   }
 
@@ -380,7 +381,11 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        onDestinationSelected: (value) {
+          setState(() => _index = value);
+          // Refresh Android's seven-day usage history whenever Statistics opens.
+          if (value == 3) unawaited(_earnTime.loadAppUsage());
+        },
         destinations: [
           const NavigationDestination(
             icon: Icon(Icons.home_outlined),
