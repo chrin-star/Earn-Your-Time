@@ -196,51 +196,7 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
                       if (index == 0) return _animalShopCard(context, refreshSheet);
                       if (index == 1) return _upgradeShopCard(context, refreshSheet, 'flowers');
                       return _upgradeShopCard(context, refreshSheet, 'fruit');
-                      final id = item['id']! as String;
-                      final price = item['price']! as int;
-                      final owned = _ownedItems.contains(id);
-                      final canBuy = _coinBalance >= price && !owned && _shopLoaded;
-                      return Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .55), borderRadius: BorderRadius.circular(17)),
-                        child: Row(children: [
-                          Container(
-                            width: 66, height: 66,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Theme.of(context).colorScheme.primaryContainer, Theme.of(context).colorScheme.secondaryContainer],
-                              ),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Center(child: Icon(
-                              item['icon']! as IconData,
-                              size: 35,
-                              color: id == 'pink_blossoms' ? const Color(0xFFD95F98)
-                                : id == 'blue_blossoms' ? const Color(0xFF4789C8)
-                                : id == 'butterflies' ? const Color(0xFF9A6CC8)
-                                : const Color(0xFFD5A72F),
-                            )),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(item['name']! as String, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 2),
-                            Text(item['description']! as String, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                            const SizedBox(height: 3),
-                            Text(owned ? 'Adquirido · aparecerá al desbloquear su etapa' : 'Vista previa del adorno', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
-                          ])),
-                          const SizedBox(width: 8),
-                          if (owned)
-                            const Icon(Icons.check_circle_rounded, color: Color(0xFF45A66A))
-                          else
-                            FilledButton.tonal(
-                              onPressed: canBuy ? () => _buyShopItem(item, refreshSheet) : null,
-                              child: Text('$price  •'),
-                            ),
-                        ]),
-                      );
+
                     },
                   )),
                 ],
