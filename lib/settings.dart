@@ -336,25 +336,6 @@ class SettingsView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         section(
-          icon: Icons.person_outline_rounded,
-          title: strings.text('Desenvolvedor'),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Valdenor Tavares', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            const SelectableText('valdenor.sa@proton.me'),
-            const SizedBox(height: 12),
-            SizedBox(width: double.infinity, child: FilledButton.tonalIcon(
-              onPressed: () async {
-                await Clipboard.setData(const ClipboardData(text: 'valdenor.sa@proton.me'));
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings.text('E-mail copiado.'))));
-              },
-              icon: const Icon(Icons.copy_rounded),
-              label: Text(strings.text('Copiar e-mail')),
-            )),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        section(
           icon: Icons.favorite_outline_rounded,
           title: 'Apoya al desarrollador',
           child: Column(children: [
