@@ -182,7 +182,7 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets('settings tab selects a theme and shows developer contact', (
+  testWidgets('settings tab selects a theme and shows project credits', (
     tester,
   ) async {
     final native = FakeSessionPlatform();
@@ -210,12 +210,17 @@ void main() {
     expect(find.text('Importante en Xiaomi y Redmi'), findsOneWidget);
     expect(find.textContaining('Sin restricciones'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Valdenor Tavares'),
+      find.text('Créditos'),
       180,
       scrollable: find.byType(Scrollable).first,
     );
+    expect(find.text('Créditos'), findsOneWidget);
+    expect(find.text('Concepto y dirección del proyecto'), findsOneWidget);
+    expect(find.text('ChatGPT · OpenAI'), findsOneWidget);
+    expect(find.text('Desarrollador de la aplicación base'), findsOneWidget);
     expect(find.text('Valdenor Tavares'), findsOneWidget);
-    expect(find.text('valdenor.sa@proton.me'), findsOneWidget);
+    expect(find.text('valdenor.sa@proton.me'), findsNothing);
+    expect(find.text('Apoya al desarrollador'), findsOneWidget);
     expect(settings.mode, AppThemeMode.dark);
     await tester.pumpWidget(const SizedBox());
     settings.dispose();
