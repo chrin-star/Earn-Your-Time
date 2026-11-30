@@ -20,12 +20,13 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
   int _spentCoins = 0;
   bool _shopLoaded = false;
   int _animalLevel = 0;
+  int _flowerLevel = 0;
+  int _fruitLevel = 0;
   static const MethodChannel _shopChannel = MethodChannel('focusfeed/earn_time');
-  static const List<Map<String, Object>> _shopItems = [
-    {'id': 'pink_blossoms', 'name': 'Flores rosadas', 'description': 'Una variante delicada para las flores de tu enredadera.', 'price': 3, 'icon': Icons.local_florist_rounded},
-    {'id': 'blue_blossoms', 'name': 'Flores azules', 'description': 'Flores de tonos azules para las ramas maduras.', 'price': 4, 'icon': Icons.spa_rounded},
-    {'id': 'glowing_fruit', 'name': 'Frutos luminosos', 'description': 'Un brillo sutil alrededor de los frutos que vayan apareciendo.', 'price': 8, 'icon': Icons.auto_awesome_rounded},
-  ];
+  static const List<int> _flowerPrices = [3, 12, 28, 55, 90];
+  static const List<String> _flowerNames = ['Flores rosadas', 'Flores azules', 'Flores violetas', 'Flores doradas', 'Flores cristalinas'];
+  static const List<int> _fruitPrices = [8, 20, 42, 75, 120];
+  static const List<String> _fruitNames = ['Brillo suave', 'Frutos luminosos', 'Frutos arcoíris', 'Aura dorada', 'Frutos mágicos'];
   static const List<int> _animalPrices = [6, 30, 65, 115, 180];
   static const List<String> _animalNames = ['Mariposas', 'Aves', 'Pequeños mamíferos', 'Fauna del bosque', 'Animales especiales'];
 
@@ -47,7 +48,10 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
       if (!mounted) return;
       setState(() {
         _spentCoins = (data['spentCoins'] as num?)?.toInt() ?? 0;
-        _animalLevel = ((data['animalLevel'] as num?)?.toInt() ?? ((data['ownedItems'] as List<dynamic>? ?? const []).contains('butterflies') ? 1 : 0)).clamp(0, 5).toInt();
+        final oldOwned = (data['ownedItems'] as List<dynamic>? ?? const []).whereType<String>().toSet();
+        _animalLevel = ((data['animalLevel'] as num?)?.toInt() ?? (oldOwned.contains('butterflies') ? 1 : 0)).clamp(0, 5).toInt();
+        _flowerLevel = ((data['flowerLevel'] as num?)?.toInt() ?? (oldOwned.contains('blue_blossoms') ? 2 : oldOwned.contains('pink_blossoms') ? 1 : 0)).clamp(0, 5).toInt();
+        _fruitLevel = ((data['fruitLevel'] as num?)?.toInt() ?? (oldOwned.contains('glowing_fruit') ? 1 : 0)).clamp(0, 5).toInt();
         _ownedItems
           ..clear()
           ..addAll((data['ownedItems'] as List<dynamic>? ?? const []).whereType<String>());
@@ -61,7 +65,7 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
   Future<bool> _saveShop(Set<String> owned, int spent, {int? animalLevel}) async {
     try {
       final ok = await _shopChannel.invokeMethod<bool>('saveVineShop', {
-        'state': jsonEncode({'spentCoins': spent, 'ownedItems': owned.toList(), 'animalLevel': animalLevel ?? _animalLevel}),
+        'state': jsonEncode({'spentCoins': spent, 'ownedItems': owned.toList(), 'animalLevel': animalLevel ?? _animalLevel, 'flowerLevel': _flowerLevel, 'fruitLevel': _fruitLevel}),
       });
       return ok == true;
     } catch (_) {
@@ -112,6 +116,47 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
     refreshSheet(() {});
   }
 
+  Future<void> _buyUpgrade(String category, StateSetter refreshSheet) async {
+    final level = category == 'flowers' ? _flowerLevel : _fruitLevel;
+    final prices = category == 'flowers' ? _flowerPrices : _fruitPrices;
+    if (level >= 5) return;
+    final price = prices[level];
+    if (_coinBalance < price) return;
+    final nextLevel = level + 1;
+    final nextSpent = _spentCoins + price;
+    final saved = await _saveShop(_ownedItems, nextSpent);
+    if (!mounted) return;
+    if (!saved) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar la mejora. Inténtalo de nuevo.'))); return; }
+    setState(() {
+      if (category == 'flowers') { _flowerLevel = nextLevel; if (nextLevel == 1) _ownedItems.add('pink_blossoms'); if (nextLevel == 2) _ownedItems.add('blue_blossoms'); }
+      else { _fruitLevel = nextLevel; if (nextLevel == 1) _ownedItems.add('glowing_fruit'); }
+      _spentCoins = nextSpent;
+    });
+    refreshSheet(() {});
+  }
+
+  Widget _upgradeShopCard(BuildContext context, StateSetter refreshSheet, String category) {
+    final flowers = category == 'flowers';
+    final level = flowers ? _flowerLevel : _fruitLevel;
+    final prices = flowers ? _flowerPrices : _fruitPrices;
+    final names = flowers ? _flowerNames : _fruitNames;
+    final maxed = level >= 5;
+    final price = maxed ? 0 : prices[level];
+    final canBuy = !maxed && _shopLoaded && _coinBalance >= price;
+    return Container(padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .55), borderRadius: BorderRadius.circular(17)),
+      child: Row(children: [
+        Container(width: 58, height: 58, decoration: BoxDecoration(gradient: LinearGradient(colors: flowers ? const [Color(0xFFF9D7E8), Color(0xFFE8AFCB)] : const [Color(0xFFFFE7B3), Color(0xFFE7B65D)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(15)), child: Icon(flowers ? Icons.local_florist_rounded : Icons.auto_awesome_rounded, size: 32, color: const Color(0xFF75513D))),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(flowers ? 'Flores' : 'Frutos', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          Text('Nivel $level de 5', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
+          Text(maxed ? 'Has desbloqueado todas las variedades.' : 'Siguiente: ${names[level]}', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 5), ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: level / 5, minHeight: 5)),
+        ])), const SizedBox(width: 8),
+        if (maxed) const Icon(Icons.check_circle_rounded, color: Color(0xFF45A66A)) else FilledButton.tonal(onPressed: canBuy ? () => _buyUpgrade(category, refreshSheet) : null, child: Text('$price  •')),
+      ]),
+    );
+  }
   Widget _animalShopCard(BuildContext context, StateSetter refreshSheet) {
     final maxed = _animalLevel >= 5;
     final price = maxed ? 0 : _animalPrices[_animalLevel];
@@ -168,11 +213,12 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
                   const SizedBox(height: 14),
                   Flexible(child: ListView.separated(
                     shrinkWrap: true,
-                    itemCount: _shopItems.length + 1,
+                    itemCount: 3,
                     separatorBuilder: (_, _) => const SizedBox(height: 9),
                     itemBuilder: (context, index) {
                       if (index == 0) return _animalShopCard(context, refreshSheet);
-                      final item = _shopItems[index - 1];
+                      if (index == 1) return _upgradeShopCard(context, refreshSheet, 'flowers');
+                      return _upgradeShopCard(context, refreshSheet, 'fruit');
                       final id = item['id']! as String;
                       final price = item['price']! as int;
                       final owned = _ownedItems.contains(id);
@@ -342,6 +388,8 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
                           hours: hours,
                           growth: growth,
                           animalLevel: _animalLevel,
+                          flowerLevel: _flowerLevel,
+                          fruitLevel: _fruitLevel,
                           ownedItems: Set<String>.unmodifiable(_ownedItems),
                           cloudPhase: _cloudController.value,
                         ),
@@ -472,12 +520,14 @@ double _vineGrowth(int productiveSeconds) {
 }
 
 class _VineWorldPainter extends CustomPainter {
-  _VineWorldPainter({required this.hours, required this.growth, required this.ownedItems, required this.cloudPhase, required this.animalLevel});
+  _VineWorldPainter({required this.hours, required this.growth, required this.ownedItems, required this.cloudPhase, required this.animalLevel, required this.flowerLevel, required this.fruitLevel});
   final double hours;
   final double growth;
   final Set<String> ownedItems;
   final double cloudPhase;
   final int animalLevel;
+  final int flowerLevel;
+  final int fruitLevel;
   final Paint _paint = Paint()..isAntiAlias = true;
 
   static const _milestones = [0.0, 1.0, 4.0, 12.0, 30.0, 80.0, 160.0, 300.0, 600.0, 1000.0];
@@ -535,13 +585,7 @@ class _VineWorldPainter extends CustomPainter {
   void _drawFlower(Canvas c, Offset center, double scale, int variant) {
     c.save();
     c.translate(center.dx, center.dy);
-    final petal = ownedItems.contains('blue_blossoms')
-        ? const Color(0xFF9DCBFF)
-        : ownedItems.contains('pink_blossoms')
-            ? const Color(0xFFFFB6D0)
-            : variant.isEven
-                ? const Color(0xFFFFE9F0)
-                : const Color(0xFFFFDDA0);
+    final petal = flowerLevel >= 5 ? const Color(0xFFB7F1E4) : flowerLevel >= 4 ? const Color(0xFFFFD36E) : flowerLevel >= 3 ? const Color(0xFFC7A5F2) : flowerLevel >= 2 ? const Color(0xFF9DCBFF) : flowerLevel >= 1 ? const Color(0xFFFFB6D0) : variant.isEven ? const Color(0xFFFFE9F0) : const Color(0xFFFFDDA0);
     for (int p = 0; p < 5; p++) {
       final angle = p * math.pi * 2 / 5;
       c.save();
@@ -565,7 +609,8 @@ class _VineWorldPainter extends CustomPainter {
       const Color(0xFFE9C84C), // golden pear
       const Color(0xFF9D75D6), // star fruit / exotic fruit
     ];
-    final color = colors[kind.clamp(0, colors.length - 1)];
+    final baseColor = colors[kind.clamp(0, colors.length - 1)];
+    final color = fruitLevel >= 5 ? const Color(0xFFB68BE8) : fruitLevel >= 4 ? const Color(0xFFFFD36E) : fruitLevel >= 3 ? const Color(0xFFFF8FCB) : fruitLevel >= 2 ? const Color(0xFF9DE8E0) : baseColor;
     c.save();
     c.translate(center.dx, center.dy);
     _paint
@@ -591,7 +636,7 @@ class _VineWorldPainter extends CustomPainter {
     _oval(c, Rect.fromCircle(
       center: Offset(-3 * scale, -3 * scale), radius: 2 * scale,
     ), const Color(0x66FFFFFF));
-    if (ownedItems.contains('glowing_fruit')) {
+    if (fruitLevel >= 1 || ownedItems.contains('glowing_fruit')) {
       _oval(c, Rect.fromCircle(center: Offset.zero, radius: 12 * scale), const Color(0x33FFF4A8));
     }
     c.restore();
@@ -1040,5 +1085,5 @@ class _VineWorldPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _VineWorldPainter old) =>
-      old.hours != hours || old.growth != growth || old.cloudPhase != cloudPhase || old.animalLevel != animalLevel || !setEquals(old.ownedItems, ownedItems);
+      old.hours != hours || old.growth != growth || old.cloudPhase != cloudPhase || old.animalLevel != animalLevel || old.flowerLevel != flowerLevel || old.fruitLevel != fruitLevel || !setEquals(old.ownedItems, ownedItems);
 }
