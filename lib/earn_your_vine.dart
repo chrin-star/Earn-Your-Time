@@ -19,12 +19,21 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
   final Set<String> _ownedItems = <String>{};
   int _spentCoins = 0;
   bool _shopLoaded = false;
+  int _animalLevel = 0;
   static const MethodChannel _shopChannel = MethodChannel('focusfeed/earn_time');
   static const List<Map<String, Object>> _shopItems = [
     {'id': 'pink_blossoms', 'name': 'Flores rosadas', 'description': 'Una variante delicada para las flores de tu enredadera.', 'price': 3, 'icon': Icons.local_florist_rounded},
     {'id': 'blue_blossoms', 'name': 'Flores azules', 'description': 'Flores de tonos azules para las ramas maduras.', 'price': 4, 'icon': Icons.spa_rounded},
-    {'id': 'butterflies', 'name': 'Mariposas', 'description': 'Pequeñas mariposas que visitan las ramas con flores.', 'price': 6, 'icon': Icons.flutter_dash_rounded},
     {'id': 'glowing_fruit', 'name': 'Frutos luminosos', 'description': 'Un brillo sutil alrededor de los frutos que vayan apareciendo.', 'price': 8, 'icon': Icons.auto_awesome_rounded},
+  ];
+  static const List<int> _animalPrices = [6, 30, 65, 115, 180];
+  static const List<String> _animalNames = ['Mariposas', 'Aves', 'Pequeños mamíferos', 'Fauna del bosque', 'Animales especiales'];
+  static const List<String> _animalDescriptions = [
+    'Mariposas que revolotean entre las flores.',
+    'Aves que cruzan el cielo y se posan en las ramas.',
+    'Conejos y ardillas que exploran la enredadera.',
+    'Zorros y ciervos que aparecen entre la vegetación.',
+    'Una fauna más variada con animales poco comunes.',
   ];
 
   int get _earnedCoins => widget.productiveSeconds ~/ 600;
@@ -45,6 +54,7 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
       if (!mounted) return;
       setState(() {
         _spentCoins = (data['spentCoins'] as num?)?.toInt() ?? 0;
+        _animalLevel = ((data['animalLevel'] as num?)?.toInt() ?? ((data['ownedItems'] as List<dynamic>? ?? const []).contains('butterflies') ? 1 : 0)).clamp(0, 5);
         _ownedItems
           ..clear()
           ..addAll((data['ownedItems'] as List<dynamic>? ?? const []).whereType<String>());
@@ -55,15 +65,35 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
     }
   }
 
-  Future<bool> _saveShop(Set<String> owned, int spent) async {
+  Future<bool> _saveShop(Set<String> owned, int spent, {int? animalLevel}) async {
     try {
       final ok = await _shopChannel.invokeMethod<bool>('saveVineShop', {
-        'state': jsonEncode({'spentCoins': spent, 'ownedItems': owned.toList()}),
+        'state': jsonEncode({'spentCoins': spent, 'ownedItems': owned.toList(), 'animalLevel': animalLevel ?? _animalLevel}),
       });
       return ok == true;
     } catch (_) {
       return false;
     }
+  }
+
+  Future<void> _buyAnimalLevel(StateSetter refreshSheet) async {
+    if (_animalLevel >= 5) return;
+    final price = _animalPrices[_animalLevel];
+    if (_coinBalance < price) return;
+    final nextLevel = _animalLevel + 1;
+    final nextSpent = _spentCoins + price;
+    final saved = await _saveShop(_ownedItems, nextSpent, animalLevel: nextLevel);
+    if (!mounted) return;
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar la mejora. Inténtalo de nuevo.')));
+      return;
+    }
+    setState(() {
+      _animalLevel = nextLevel;
+      _spentCoins = nextSpent;
+      if (nextLevel == 1) _ownedItems.add('butterflies');
+    });
+    refreshSheet(() {});
   }
 
   Future<void> _buyShopItem(Map<String, Object> item, StateSetter refreshSheet) async {
@@ -87,6 +117,31 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
       _spentCoins = nextSpent;
     });
     refreshSheet(() {});
+  }
+
+  Widget _animalShopCard(BuildContext context, StateSetter refreshSheet) {
+    final maxed = _animalLevel >= 5;
+    final price = maxed ? 0 : _animalPrices[_animalLevel];
+    final canBuy = !maxed && _shopLoaded && _coinBalance >= price;
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: .42), borderRadius: BorderRadius.circular(18), border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: .25))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 58, height: 58, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFBCE8D0), Color(0xFF78B9A0)]), borderRadius: BorderRadius.circular(15)), child: Icon(_animalLevel == 0 ? Icons.flutter_dash_rounded : _animalLevel == 1 ? Icons.air_rounded : _animalLevel == 2 ? Icons.pets_rounded : _animalLevel == 3 ? Icons.forest_rounded : Icons.auto_awesome_rounded, size: 34, color: const Color(0xFF245C4A))),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Fauna silvestre', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            Text('Nivel $_animalLevel de 5', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
+            Text(maxed ? 'Has desbloqueado toda la fauna.' : 'Siguiente: ${_animalNames[_animalLevel]}', style: Theme.of(context).textTheme.bodySmall),
+          ])),
+          if (maxed) const Icon(Icons.check_circle_rounded, color: Color(0xFF45A66A))
+          else FilledButton.tonal(onPressed: canBuy ? () => _buyAnimalLevel(refreshSheet) : null, child: Text('$price  •')),
+        ]),
+        if (_animalLevel > 0) ...[const SizedBox(height: 9), Text('Ya viven aquí: ${_animalNames.take(_animalLevel).join(', ')}', style: Theme.of(context).textTheme.bodySmall)],
+        if (!maxed) ...[const SizedBox(height: 7), ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: _animalLevel / 5, minHeight: 6))],
+      ]),
+    );
   }
 
   void _openShop() {
@@ -120,10 +175,11 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
                   const SizedBox(height: 14),
                   Flexible(child: ListView.separated(
                     shrinkWrap: true,
-                    itemCount: _shopItems.length,
+                    itemCount: _shopItems.length + 1,
                     separatorBuilder: (_, _) => const SizedBox(height: 9),
                     itemBuilder: (context, index) {
-                      final item = _shopItems[index];
+                      if (index == 0) return _animalShopCard(context, refreshSheet);
+                      final item = _shopItems[index - 1];
                       final id = item['id']! as String;
                       final price = item['price']! as int;
                       final owned = _ownedItems.contains(id);
@@ -292,6 +348,7 @@ class _EarnYourVineViewState extends State<EarnYourVineView> with SingleTickerPr
                         painter: _VineWorldPainter(
                           hours: hours,
                           growth: growth,
+                          animalLevel: _animalLevel,
                           ownedItems: Set<String>.unmodifiable(_ownedItems),
                           cloudPhase: _cloudController.value,
                         ),
@@ -422,11 +479,12 @@ double _vineGrowth(int productiveSeconds) {
 }
 
 class _VineWorldPainter extends CustomPainter {
-  _VineWorldPainter({required this.hours, required this.growth, required this.ownedItems, required this.cloudPhase});
+  _VineWorldPainter({required this.hours, required this.growth, required this.ownedItems, required this.cloudPhase, required this.animalLevel});
   final double hours;
   final double growth;
   final Set<String> ownedItems;
   final double cloudPhase;
+  final int animalLevel;
   final Paint _paint = Paint()..isAntiAlias = true;
 
   static const _milestones = [0.0, 1.0, 4.0, 12.0, 30.0, 80.0, 160.0, 300.0, 600.0, 1000.0];
